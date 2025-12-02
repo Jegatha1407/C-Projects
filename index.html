@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Income & Expense Tracker</title>
+    <style>
+        /* Body and container */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #ffd3b6, #ffaaa5, #a0c4ff);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: background 1s ease-in-out;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.8);
+            padding: 30px 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            width: 400px;
+            max-width: 90%;
+            animation: fadeIn 1s ease-in-out;
+        }
+
+        h1, h3, p {
+            text-align: center;
+            color: #333;
+        }
+
+        /* Inputs and buttons */
+        input, select, button {
+            width: calc(50% - 10px);
+            padding: 10px;
+            margin: 5px 5px 10px 0;
+            border-radius: 10px;
+            border: none;
+            outline: none;
+            font-size: 14px;
+        }
+
+        select { width: 100%; }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+            background: linear-gradient(45deg, #ffb3ba, #bae1ff);
+            color: #333;
+            font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.2);
+        }
+
+        #recordsList {
+            list-style-type: none;
+            padding-left: 0;
+            max-height: 200px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        #recordsList li {
+            background: rgba(255, 255, 255, 0.5);
+            padding: 8px 10px;
+            margin: 5px 0;
+            border-radius: 10px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .balance {
+            font-weight: bold;
+            color: #333;
+            text-align: center;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .hidden { display: none; }
+
+        .btn-small {
+            width: 48%;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Smooth hover gradient for body */
+        body.animate {
+            animation: bgChange 10s infinite alternate;
+        }
+
+        @keyframes bgChange {
+            0% { background: linear-gradient(135deg, #ffd3b6, #ffaaa5, #a0c4ff); }
+            25% { background: linear-gradient(135deg, #caffbf, #9bf6ff, #bdb2ff); }
+            50% { background: linear-gradient(135deg, #ffadad, #ffd6a5, #fdffb6); }
+            75% { background: linear-gradient(135deg, #caffbf, #9bf6ff, #bdb2ff); }
+            100% { background: linear-gradient(135deg, #ffd3b6, #ffaaa5, #a0c4ff); }
+        }
+    </style>
+</head>
+<body class="animate">
+    <div class="container" id="authContainer">
+        <h1>Income & Expense Tracker</h1>
+        <p>Sign Up or Login</p>
+
+        <input type="text" id="username" placeholder="Username">
+        <input type="password" id="password" placeholder="Password">
+        <button onclick="signup()">Sign Up</button>
+        <button onclick="login()">Login</button>
+    </div>
+
+    <div class="container hidden" id="trackerContainer">
+        <h1>Welcome <span id="currentUser"></span></h1>
+        <p>Add your daily income and expenses:</p>
+
+        <input type="text" id="recordName" placeholder="Description">
+        <input type="number" id="recordAmount" placeholder="Amount">
+        <select id="recordType">
+            <option value="income">Income</option>
+            <option value="expense">Expense</option>
+        </select>
+        <button onclick="addRecord()">Add Record</button>
+
+        <div style="display:flex; justify-content: space-between;">
+            <button class="btn-small" onclick="showBalance()">View Balance</button>
+            <button class="btn-small" onclick="showRecords()">Show Records</button>
+        </div>
+
+        <div class="balance" id="balanceDiv">
+            Total Income: ₹<span id="totalIncome">0</span><br>
+            Total Expense: ₹<span id="totalExpense">0</span><br>
+            Balance: ₹<span id="balance">0</span>
+        </div>
+
+        <ul id="recordsList"></ul>
+        <button onclick="logout()">Logout</button>
+    </div>
+
+    <script>
+        let currentUser = '';
+        let records = [];
+
+        function signup() {
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value.trim();
+
+            if(!username || !password) { alert("Enter username and password!"); return; }
+
+            if(localStorage.getItem('user_' + username)) {
+                alert("User already exists! Please login.");
+                return;
+            }
+
+            localStorage.setItem('user_' + username, JSON.stringify({password: password, records: []}));
+            alert("Sign up successful! Please login.");
+        }
+
+        function login() {
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value.trim();
+
+            const userData = JSON.parse(localStorage.getItem('user_' + username));
+            if(!userData) { alert("User not found! Please sign up."); return; }
+            if(userData.password !== password) { alert("Incorrect password!"); return; }
+
+            currentUser = username;
+            records = userData.records;
+            document.getElementById('currentUser').innerText = currentUser;
+            document.getElementById('authContainer').classList.add('hidden');
+            document.getElementById('trackerContainer').classList.remove('hidden');
+            document.getElementById('balanceDiv').style.display = 'none';
+            document.getElementById('recordsList').style.display = 'none';
+            clearInputs();
+        }
+
+        function addRecord() {
+            const name = document.getElementById('recordName').value.trim();
+            const amount = parseFloat(document.getElementById('recordAmount').value);
+            const type = document.getElementById('recordType').value;
+
+            if(!name || isNaN(amount) || amount <= 0) { alert("Enter valid name and amount!"); return; }
+
+            const record = {name, amount, type};
+            records.push(record);
+            saveRecords();
+            alert("Record added successfully!");
+            clearInputs();
+        }
+
+        function saveRecords() {
+            localStorage.setItem('user_' + currentUser, JSON.stringify({password: JSON.parse(localStorage.getItem('user_' + currentUser)).password, records}));
+        }
+
+        function showBalance() {
+            let totalIncome = 0, totalExpense = 0;
+            records.forEach(r => {
+                if(r.type === 'income') totalIncome += r.amount;
+                else totalExpense += r.amount;
+            });
+
+            document.getElementById('totalIncome').innerText = totalIncome.toFixed(2);
+            document.getElementById('totalExpense').innerText = totalExpense.toFixed(2);
+            document.getElementById('balance').innerText = (totalIncome - totalExpense).toFixed(2);
+
+            document.getElementById('balanceDiv').style.display = 'block';
+            document.getElementById('recordsList').style.display = 'none';
+        }
+
+        function showRecords() {
+            const list = document.getElementById('recordsList');
+            list.innerHTML = '';
+            records.forEach(r => {
+                const li = document.createElement('li');
+                li.textContent = `${r.type.toUpperCase()}: ${r.name} - ₹${r.amount.toFixed(2)}`;
+                list.appendChild(li);
+            });
+
+            list.style.display = 'block';
+            document.getElementById('balanceDiv').style.display = 'none';
+        }
+
+        function logout() {
+            currentUser = '';
+            records = [];
+            document.getElementById('authContainer').classList.remove('hidden');
+            document.getElementById('trackerContainer').classList.add('hidden');
+        }
+
+        function clearInputs() {
+            document.getElementById('recordName').value = '';
+            document.getElementById('recordAmount').value = '';
+            document.getElementById('recordType').value = 'income';
+        }
+    </script>
+</body>
+</html>
